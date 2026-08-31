@@ -6,5 +6,9 @@
   <p>Open PowerShell as Administrator and run:</p>
   <pre><code>irm https://get.timelyep.com/pc | iex</code></pre>
   <p>The bootstrap downloads the latest approved GitHub Release, verifies its SHA-256 checksum, extracts it locally, and starts system setup.</p>
+  <h2>Current user setup</h2>
+  <p>Open a normal, non-administrator PowerShell window as the intended user and run:</p>
+  <pre><code>irm https://get.timelyep.com/user | iex</code></pre>
+  <p>The user bootstrap verifies the same approved release, applies only per-user settings, creates a Desktop report shortcut, and opens the report.</p>
 </body>
 </html>

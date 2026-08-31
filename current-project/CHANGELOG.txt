@@ -1,5 +1,14 @@
 Terry New PC Setup - Change Log
 
+0.9
+- Adds the non-elevated `irm https://get.timelyep.com/user | iex` command.
+- Downloads and SHA-256-verifies the latest approved release for the current
+  user before running only the user phase.
+- Stores user logs and reports in the current user's LocalAppData folder.
+- Finds the most recent system report when the user phase is downloaded
+  separately from the system package.
+- Creates a persistent Desktop shortcut to the user report and opens the report.
+
 0.8
 - Detects Dell computers and silently installs/uses Dell Command Update.
 - Applies Dell drivers, firmware, BIOS, and application updates unattended.

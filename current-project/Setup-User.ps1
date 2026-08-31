@@ -1,4 +1,4 @@
-# Setup-User.ps1 - Version 0.6
+# Setup-User.ps1 - Version 0.9
 # Per-user phase. Run while signed in as the intended local or domain user.
 
 [CmdletBinding()]
@@ -6,9 +6,10 @@ param()
 
 $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$LogFile = Join-Path $ScriptDir "User-Setup.log"
-$ReportFile = Join-Path $ScriptDir "User-Setup-Report.txt"
-$SystemReportFile = Join-Path $ScriptDir "System-Setup-Report.txt"
+$UserDataRoot = Join-Path $env:LOCALAPPDATA "Timely-PC-Bootstrap"
+$LogFile = Join-Path $UserDataRoot "User-Setup.log"
+$ReportFile = Join-Path $UserDataRoot "User-Setup-Report.txt"
+$SystemReportFile = $null
 $completed = New-Object System.Collections.Generic.List[string]
 $warnings = New-Object System.Collections.Generic.List[string]
 $manual = New-Object System.Collections.Generic.List[string]
@@ -47,6 +48,32 @@ function Test-ChromeUserDefaults {
     return $true
 }
 
+function Find-SystemReport {
+    $localReport = Join-Path $ScriptDir "System-Setup-Report.txt"
+    if (Test-Path -LiteralPath $localReport -PathType Leaf) { return $localReport }
+    $systemRoot = "C:\Timely-PC-Bootstrap"
+    if (-not (Test-Path -LiteralPath $systemRoot -PathType Container)) { return $null }
+    Get-ChildItem -LiteralPath $systemRoot -Directory -ErrorAction SilentlyContinue |
+        ForEach-Object { Get-Item -LiteralPath (Join-Path $_.FullName "System-Setup-Report.txt") -ErrorAction SilentlyContinue } |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1 -ExpandProperty FullName
+}
+
+function New-UserReportShortcut([string]$DesktopPath = [Environment]::GetFolderPath("Desktop")) {
+    if (-not $DesktopPath) { throw "The current user's Desktop folder could not be resolved." }
+    New-Item -ItemType Directory -Path $DesktopPath -Force | Out-Null
+    $shortcutPath = Join-Path $DesktopPath "Timely PC User Setup Report.lnk"
+    $shell = New-Object -ComObject WScript.Shell
+    $shortcut = $shell.CreateShortcut($shortcutPath)
+    $shortcut.TargetPath = "$env:SystemRoot\System32\notepad.exe"
+    $shortcut.Arguments = "`"$ReportFile`""
+    $shortcut.WorkingDirectory = $UserDataRoot
+    $shortcut.Description = "Open the Timely PC user setup report"
+    $shortcut.IconLocation = "$env:SystemRoot\System32\notepad.exe,0"
+    $shortcut.Save()
+    $shortcutPath
+}
+
 function Write-UserReport {
     $lines = @(
         "TIMELY PC BOOTSTRAP - FINAL SETUP REPORT",
@@ -68,7 +95,7 @@ function Write-UserReport {
     $lines += @("", "STILL TO DO", "-----------")
     foreach ($item in $manual) { $lines += "[ ] $item" }
 
-    if (Test-Path $SystemReportFile) {
+    if ($SystemReportFile -and (Test-Path -LiteralPath $SystemReportFile)) {
         $lines += @("", "SYSTEM PHASE DETAILS", "--------------------")
         $lines += Get-Content $SystemReportFile
     } else {
@@ -79,8 +106,10 @@ function Write-UserReport {
 }
 
 try {
+    New-Item -ItemType Directory -Path $UserDataRoot -Force | Out-Null
+    $SystemReportFile = Find-SystemReport
     Start-Transcript $LogFile -Append | Out-Null
-    Write-Host "Timely PC Bootstrap v0.6 - User Phase" -ForegroundColor Cyan
+    Write-Host "Timely PC Bootstrap v0.9 - User Phase" -ForegroundColor Cyan
 
     if (Get-ChromeExe) {
         $completed.Add("Verified that Google Chrome is installed machine-wide")
@@ -119,5 +148,17 @@ try {
     Write-Host "USER SETUP ERROR: $($_.Exception.Message)" -ForegroundColor Red
 } finally {
     try { Stop-Transcript | Out-Null } catch {}
-    if (Test-Path $ReportFile) { Start-Process notepad.exe -ArgumentList "`"$ReportFile`"" }
+    if (Test-Path $ReportFile) {
+        try {
+            $shortcutPath = New-UserReportShortcut
+            if (-not $completed.Contains("Created a persistent user-report shortcut on the Desktop")) {
+                $completed.Add("Created a persistent user-report shortcut on the Desktop")
+            }
+        } catch {
+            $warnings.Add("Desktop report shortcut failed: $($_.Exception.Message)")
+            $manual.Add("Create a Desktop shortcut to $ReportFile")
+        }
+        try { Write-UserReport } catch {}
+        Start-Process notepad.exe -ArgumentList "`"$ReportFile`""
+    }
 }

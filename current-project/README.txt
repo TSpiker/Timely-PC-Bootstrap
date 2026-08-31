@@ -1,6 +1,6 @@
 TIMELY PC BOOTSTRAP
 ===================
-Version 0.8
+Version 0.9
 
 This package is run after the normal Windows 11 out-of-box experience. It is
 split at the point where the intended local or domain user is established.
@@ -53,6 +53,10 @@ PHASE 2 - USER SETUP
 Setup-User.cmd does not request administrator elevation. It applies settings to
 the user who launches it.
 
+It can also be launched securely from a normal PowerShell window with:
+
+    irm https://get.timelyep.com/user | iex
+
 The user phase:
 
 - Verifies the machine-wide Chrome installation.
@@ -62,6 +66,8 @@ The user phase:
 - Checks common Chrome web/file associations without bypassing Windows'
   protected UserChoice mechanism.
 - Writes and opens User-Setup-Report.txt in Notepad.
+- Creates a persistent shortcut to the report on the current user's actual
+  Desktop, including redirected or OneDrive-managed Desktop folders.
 - Includes the system-phase details in the final report when available.
 
 
@@ -83,8 +89,8 @@ System-Setup-State.json (temporary)
 System-Setup-Report.txt
 Chrome-All-Defaults.xml
 Dell-Command-Update.log (Dell computers)
-User-Setup.log
-User-Setup-Report.txt
+%LOCALAPPDATA%\Timely-PC-Bootstrap\User-Setup.log
+%LOCALAPPDATA%\Timely-PC-Bootstrap\User-Setup-Report.txt
 
 
 SECURITY

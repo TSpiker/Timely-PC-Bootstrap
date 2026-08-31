@@ -1,6 +1,6 @@
 TIMELY PC BOOTSTRAP
 ===================
-Version 0.7
+Version 0.8
 
 This package is run after the normal Windows 11 out-of-box experience. It is
 split at the point where the intended local or domain user is established.
@@ -16,13 +16,17 @@ The system phase:
 1. Installs every applicable, non-hidden update returned by Windows Update.
 2. Reboots and resumes automatically until scans are clean.
 3. Stops after 12 passes if Windows Update never settles.
-4. Installs Google Chrome machine-wide.
-5. Dynamically discovers Chrome's registered associations.
-6. Imports those associations with DISM for subsequently created profiles.
-7. Sets AC sleep to Never and AC display timeout to 60 minutes.
-8. Leaves all battery/DC values unchanged.
-9. Writes System-Setup-Report.txt and System-Setup.log.
-10. Opens the report once in Notepad when the initiating administrator next
+4. On Dell computers, installs/uses Dell Command Update to apply Dell drivers,
+   firmware, BIOS, and application updates with automatic reboot/resume.
+5. Repeats Dell scans until clean, with a four-pass safety limit.
+6. Runs a final Windows Update verification after vendor updates.
+7. Installs Google Chrome machine-wide.
+8. Dynamically discovers Chrome's registered associations.
+9. Imports those associations with DISM for subsequently created profiles.
+10. Sets AC sleep to Never and AC display timeout to 60 minutes.
+11. Leaves all battery/DC values unchanged.
+12. Writes System-Setup-Report.txt, System-Setup.log, and Dell results/logs.
+13. Opens the report once in Notepad when the initiating administrator next
     signs in, clearly showing completion, warnings, or errors.
 
 Keep the package in the same location until the system phase finishes because a
@@ -78,6 +82,7 @@ System-Setup.log
 System-Setup-State.json (temporary)
 System-Setup-Report.txt
 Chrome-All-Defaults.xml
+Dell-Command-Update.log (Dell computers)
 User-Setup.log
 User-Setup-Report.txt
 

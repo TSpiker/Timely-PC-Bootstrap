@@ -1,4 +1,4 @@
-# Setup-System.ps1 - Version 0.7
+# Setup-System.ps1 - Version 0.8
 # Machine-wide phase. Run after Windows OOBE from an administrator account.
 
 [CmdletBinding()]
@@ -14,6 +14,8 @@ $ResumeTaskName = "Timely-PC-Bootstrap-System-Resume"
 $ReportTaskName = "Timely-PC-Bootstrap-System-Report"
 $ReportLauncher = Join-Path $ScriptDir "Show-SystemReport.ps1"
 $MaximumUpdatePasses = 12
+$MaximumDellPasses = 4
+$DellLogFile = Join-Path $ScriptDir "Dell-Command-Update.log"
 $script:TranscriptStarted = $false
 
 function Test-Admin {
@@ -39,9 +41,9 @@ function Add-StateItem {
 function New-SystemState {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     [PSCustomObject]@{
-        Version = "0.7"; UpdatePass = 0; StartedAt = (Get-Date).ToString("o"); CompletedAt = $null
+        Version = "0.8"; UpdatePass = 0; DellPass = 0; StartedAt = (Get-Date).ToString("o"); CompletedAt = $null
         InitiatingUser = $identity.Name; Outcome = "In progress"
-        CompletedItems = @(); Warnings = @(); UpdateResults = @()
+        CompletedItems = @(); Warnings = @(); UpdateResults = @(); DellResults = @()
     }
 }
 
@@ -143,7 +145,7 @@ function Invoke-WindowsUpdatePhase([psobject]$State) {
         Save-State $State
         if ($result.UpdatesFound -eq 0) {
             Add-StateItem $State CompletedItems "Installed all applicable Windows updates"
-            return
+            return $true
         }
         if ($result.RebootRequired) {
             Write-Host "Restarting; system setup will resume automatically." -ForegroundColor Yellow
@@ -154,6 +156,110 @@ function Invoke-WindowsUpdatePhase([psobject]$State) {
         Start-Sleep -Seconds 10
     }
     Add-StateItem $State Warnings "Windows Update reached the $MaximumUpdatePasses-pass safety limit; check for remaining updates manually"
+    return $false
+}
+
+function Get-ComputerManufacturer {
+    [string](Get-CimInstance -ClassName Win32_ComputerSystem).Manufacturer
+}
+
+function Get-DellCommandUpdateCli {
+    @(
+        "$env:ProgramFiles\Dell\CommandUpdate\dcu-cli.exe",
+        "${env:ProgramFiles(x86)}\Dell\CommandUpdate\dcu-cli.exe"
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+}
+
+function Install-DellCommandUpdate {
+    if (Get-DellCommandUpdateCli) { return }
+    Write-Step "Installing Dell Command Update"
+    $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
+    if (-not $winget) { throw "Dell Command Update is not installed and winget is unavailable." }
+
+    foreach ($packageId in @("Dell.CommandUpdate", "Dell.CommandUpdate.Universal")) {
+        & $winget.Source install --id $packageId --exact --scope machine --silent --disable-interactivity --accept-package-agreements --accept-source-agreements
+        if (Get-DellCommandUpdateCli) { return }
+    }
+    throw "Dell Command Update could not be installed or its CLI was not found after installation."
+}
+
+function Add-DellResult {
+    param([psobject]$State, [string]$Operation, [int]$ExitCode, [string]$Result, [bool]$Reboot)
+    $State.DellResults = @(@($State.DellResults) + [PSCustomObject]@{
+        Pass = $State.DellPass; Operation = $Operation; ExitCode = $ExitCode; Result = $Result; Reboot = $Reboot
+    })
+    Save-State $State
+}
+
+function Restart-ForResume([psobject]$State, [string]$Reason) {
+    Write-Host "$Reason Restarting; system setup will resume automatically." -ForegroundColor Yellow
+    Save-State $State
+    if ($script:TranscriptStarted) { Stop-Transcript | Out-Null; $script:TranscriptStarted = $false }
+    Restart-Computer -Force
+    exit
+}
+
+function Invoke-DellCommand([string]$Cli, [string[]]$Arguments) {
+    $process = Start-Process -FilePath $Cli -ArgumentList $Arguments -Wait -PassThru -NoNewWindow
+    [int]$process.ExitCode
+}
+
+function Invoke-DellUpdatePhase([psobject]$State) {
+    $manufacturer = Get-ComputerManufacturer
+    if ($manufacturer -notmatch "Dell") {
+        Add-StateItem $State CompletedItems "Dell Command Update not applicable (manufacturer: $manufacturer)"
+        Save-State $State
+        return
+    }
+
+    Install-DellCommandUpdate
+    $cli = Get-DellCommandUpdateCli
+    if (-not $cli) { throw "Dell Command Update CLI is unavailable." }
+
+    while ($State.DellPass -lt $MaximumDellPasses) {
+        $State.DellPass++
+        Write-Step "Dell Command Update pass $($State.DellPass) of $MaximumDellPasses"
+        $scanCode = Invoke-DellCommand $cli @("/scan", "-silent", "-outputLog=`"$DellLogFile`"")
+        switch ($scanCode) {
+            500 {
+                Add-DellResult $State "Scan" $scanCode "No Dell updates found" $false
+                Add-StateItem $State CompletedItems "Installed all applicable Dell driver, firmware, BIOS, and application updates"
+                Save-State $State
+                return
+            }
+            0 { Add-DellResult $State "Scan" $scanCode "Dell updates found" $false }
+            1 {
+                Add-DellResult $State "Scan" $scanCode "Reboot required" $true
+                Restart-ForResume $State "Dell Command Update scan requires a reboot."
+            }
+            5 {
+                Add-DellResult $State "Scan" $scanCode "Previous reboot pending" $true
+                Restart-ForResume $State "Dell Command Update found a pending reboot."
+            }
+            default {
+                Add-DellResult $State "Scan" $scanCode "Failed" $false
+                throw "Dell Command Update scan failed with exit code $scanCode."
+            }
+        }
+
+        $applyCode = Invoke-DellCommand $cli @("/applyUpdates", "-silent", "-reboot=disable", "-autoSuspendBitLocker=enable", "-outputLog=`"$DellLogFile`"")
+        switch ($applyCode) {
+            0 { Add-DellResult $State "Apply" $applyCode "Updates applied" $false }
+            1 {
+                Add-DellResult $State "Apply" $applyCode "Updates applied; reboot required" $true
+                Restart-ForResume $State "Dell updates require a reboot."
+            }
+            5 {
+                Add-DellResult $State "Apply" $applyCode "Previous reboot pending" $true
+                Restart-ForResume $State "Dell Command Update found a pending reboot."
+            }
+            default {
+                Add-DellResult $State "Apply" $applyCode "Failed" $false
+                throw "Dell Command Update installation failed with exit code $applyCode."
+            }
+        }
+    }
+    throw "Dell Command Update reached the $MaximumDellPasses-pass safety limit; Dell updates may remain."
 }
 
 function Get-ChromeExe {
@@ -247,6 +353,10 @@ function Write-SystemReport([psobject]$State) {
     $lines += @("", "NEXT STEP", "---------", "[ ] Create the intended local user or join the domain", "[ ] Sign in as that user and run Setup-User.cmd", "", "WINDOWS UPDATE RESULTS", "----------------------")
     if (@($State.UpdateResults).Count -eq 0) { $lines += "No updates were installed during this run." }
     foreach ($item in $State.UpdateResults) { $lines += "[$($item.Status)] $($item.Title) (pass $($item.Pass), $($item.HResult), reboot=$($item.Reboot))" }
+    $lines += @("", "DELL COMMAND UPDATE RESULTS", "---------------------------")
+    if (@($State.DellResults).Count -eq 0) { $lines += "No Dell update operations were required." }
+    foreach ($item in $State.DellResults) { $lines += "[$($item.Result)] $($item.Operation) (pass $($item.Pass), exit=$($item.ExitCode), reboot=$($item.Reboot))" }
+    if (Test-Path -LiteralPath $DellLogFile) { $lines += "Dell detail log: $DellLogFile" }
     $lines | Set-Content $ReportFile -Encoding UTF8
 }
 
@@ -254,7 +364,7 @@ try {
     if (-not (Test-Admin)) { throw "System setup must be run as Administrator." }
     Start-Transcript $LogFile -Append | Out-Null
     $script:TranscriptStarted = $true
-    Write-Host "Timely PC Bootstrap v0.7 - System Phase" -ForegroundColor Cyan
+    Write-Host "Timely PC Bootstrap v0.8 - System Phase" -ForegroundColor Cyan
 
     if ($Resume) {
         if (-not (Test-Path $StateFile)) { throw "System resume state not found: $StateFile" }
@@ -266,7 +376,17 @@ try {
         Register-ResumeTask
     }
 
-    Invoke-WindowsUpdatePhase $state
+    [void](Invoke-WindowsUpdatePhase $state)
+    Save-State $state
+    Invoke-DellUpdatePhase $state
+    Write-Step "Final Windows Update verification after vendor updates"
+    $finalWindowsClean = Invoke-WindowsUpdatePhase $state
+    if ($finalWindowsClean) {
+        Add-StateItem $state CompletedItems "Completed final Windows Update verification after vendor updates"
+    } else {
+        Add-StateItem $state Warnings "Final Windows Update verification did not reach a clean scan"
+    }
+    Save-State $state
     try {
         Install-Chrome
         Add-StateItem $state CompletedItems "Installed Google Chrome machine-wide"

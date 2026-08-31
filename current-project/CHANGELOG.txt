@@ -1,5 +1,13 @@
 Terry New PC Setup - Change Log
 
+0.8
+- Detects Dell computers and silently installs/uses Dell Command Update.
+- Applies Dell drivers, firmware, BIOS, and application updates unattended.
+- Safely suspends BitLocker for BIOS updates and automatically reboots/resumes.
+- Repeats Dell scans with a four-pass safety limit, then verifies Windows Update
+  again before completing the system phase.
+- Adds Dell pass, exit-code, reboot, warning, and log details to the report.
+
 0.7
 - Records the administrator who initiates the system phase.
 - Opens System-Setup-Report.txt once in Notepad at that user's next sign-in.

@@ -1,0 +1,23 @@
+# Runtime output
+current-project/*.log
+current-project/*-State.json
+current-project/*-Report.txt
+current-project/Chrome-All-Defaults.xml
+
+# Locally built release assets
+artifacts/
+
+# Conversation uploads are private and never belong in this public repository
+Conversation Document Archive/
+
+# Original ChatGPT-to-Codex handoff material (local project context only)
+CODEX-KICKOFF-PROMPT.md
+GITHUB-LOCAL-WORKFLOW.md
+MANIFEST.md
+PROJECT-HANDOFF.md
+README-FIRST.md
+
+# Common local files
+.DS_Store
+Thumbs.db
+Desktop.ini

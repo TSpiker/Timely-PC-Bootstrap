@@ -1,0 +1,47 @@
+Terry New PC Setup - Change Log
+
+0.6
+- Split setup into machine-wide System and per-user User phases.
+- Added Setup-System.cmd/ps1 for updates, automatic reboot/resume, machine-wide
+  Chrome installation/default associations, and AC power settings.
+- Added Setup-User.cmd/ps1 for the intended local or domain user's screen saver,
+  Chrome-default verification, and final manual-work report.
+- Removed the obsolete combined Setup-New-PC entry point.
+- Kept domain join and local-user creation as the manual boundary between phases.
+
+0.5
+- Added unattended Windows Update scanning, downloading, and installation.
+- Included all applicable non-hidden software and driver updates returned by
+  Windows Update, with automatic update-license acceptance.
+- Added automatic reboot and SYSTEM startup-task resume support.
+- Added a 12-pass update-loop safety limit.
+- Moved Chrome and desktop configuration after the Windows Update phase.
+- Added Photos screen saver configuration at 45 minutes with sign-in required.
+- Added a persistent setup report containing completed, warning, update-result,
+  and remaining-manual-work sections.
+- Added automatic Notepad display of the report at the original user's next logon.
+- Removed the final interactive keypress requirement.
+
+0.4
+- Power settings now modify AC/plugged-in values only.
+- Battery/DC sleep timeout is no longer changed.
+- Battery/DC display timeout is no longer changed.
+
+0.3
+- Changed design philosophy to conservative/safe automation.
+- Removed automatic Chrome taskbar pin.
+- Removed automatic Edge taskbar unpin.
+- Added Manual-Tasks.txt.
+- Manual-Tasks.txt opens automatically in Notepad at the end.
+- Existing-user Chrome default verification is now explicitly a manual task.
+- Retained supported Chrome installation, DISM default associations, and powercfg settings.
+
+0.2
+- Added automatic Chrome installation.
+- Added dynamic discovery of every Chrome-registered association.
+- Added Sleep = Never.
+- Added display timeout = 60 minutes.
+- Added best-effort taskbar automation.
+
+0.1
+- Initial Chrome defaults package.

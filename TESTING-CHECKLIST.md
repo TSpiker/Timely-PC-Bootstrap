@@ -1,6 +1,6 @@
 # Testing Checklist
 
-## Phase 1 — System setup
+## PC Turn-Up (once per computer)
 
 - [ ] Setup-System.cmd requests elevation.
 - [ ] All applicable, non-hidden Windows updates are discovered.
@@ -23,15 +23,15 @@
 - [ ] System-Setup-Report.txt lists completed, warning, and update results.
 - [ ] Temporary resume task and state file are removed after completion.
 - [ ] System-Setup.log is created.
-- [ ] Re-running the system phase is safe.
+- [ ] Re-running PC Turn-Up is safe.
 
 ## Account boundary
 
-- [ ] System phase finishes before final local-user creation or domain-user sign-in.
+- [ ] PC Turn-Up finishes before final local-user creation or domain-user sign-in.
 - [ ] Local-user creation remains manual.
 - [ ] Domain join remains manual.
 
-## Phase 2 — User setup
+## User Setup (once per intended user account)
 
 - [ ] Setup-User.cmd runs without administrator elevation.
 - [ ] Settings apply to the signed-in local or domain user.
@@ -47,7 +47,8 @@
 - [ ] Manual list includes printers, antivirus, remote access, and mass-install tasks.
 - [ ] Existing taskbar layout is not damaged.
 - [ ] User-Setup.log is created.
-- [ ] Re-running the user phase is safe.
+- [ ] User Setup is run separately while signed in as each intended user.
+- [ ] Re-running User Setup is safe.
 
 ## Failure cases
 

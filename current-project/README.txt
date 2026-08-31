@@ -6,12 +6,12 @@ This package is run after the normal Windows 11 out-of-box experience. It is
 split at the point where the intended local or domain user is established.
 
 
-PHASE 1 - SYSTEM SETUP
-----------------------
+PC TURN-UP - RUN ONCE PER COMPUTER
+----------------------------------
 Run Setup-System.cmd from an administrator account before creating the final
 local user or joining/signing in to the domain account.
 
-The system phase:
+PC Turn-Up:
 
 1. Installs every applicable, non-hidden update returned by Windows Update.
 2. Reboots and resumes automatically until scans are clean.
@@ -29,7 +29,7 @@ The system phase:
 13. Opens the report once in Notepad when the initiating administrator next
     signs in, clearly showing completion, warnings, or errors.
 
-Keep the package in the same location until the system phase finishes because a
+Keep the package in the same location until PC Turn-Up finishes because a
 temporary SYSTEM startup task uses it after reboots.
 
 The Windows Update scope includes applicable software and driver updates. It may
@@ -39,17 +39,17 @@ them. Hidden updates are excluded.
 
 ACCOUNT BOUNDARY
 ----------------
-After the system phase:
+After PC Turn-Up:
 
 1. Create the intended local user or join the computer to the domain.
-2. Sign in as the intended user.
-3. Run Setup-User.cmd from that user's desktop session.
+2. Sign in as each intended user.
+3. Run Setup-User.cmd once from each user's desktop session.
 
 Domain join and local-user creation are not currently automated.
 
 
-PHASE 2 - USER SETUP
---------------------
+USER SETUP - RUN ONCE PER INTENDED USER
+---------------------------------------
 Setup-User.cmd does not request administrator elevation. It applies settings to
 the user who launches it.
 
@@ -57,7 +57,10 @@ It can also be launched securely from a normal PowerShell window with:
 
     irm https://get.timelyep.com/user | iex
 
-The user phase:
+User Setup affects only the account that launches it. Run it separately for
+every intended local or domain user.
+
+User Setup:
 
 - Verifies the machine-wide Chrome installation.
 - Enables the Photos screen saver.
@@ -68,7 +71,7 @@ The user phase:
 - Writes and opens User-Setup-Report.txt in Notepad.
 - Creates a persistent shortcut to the report on the current user's actual
   Desktop, including redirected or OneDrive-managed Desktop folders.
-- Includes the system-phase details in the final report when available.
+- Includes the PC Turn-Up details in the final report when available.
 
 
 INITIAL MANUAL LIST

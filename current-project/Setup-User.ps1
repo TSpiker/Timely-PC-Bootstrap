@@ -1,5 +1,5 @@
 # Setup-User.ps1 - Version 0.9
-# Per-user phase. Run while signed in as the intended local or domain user.
+# User Setup. Run once while signed in as each intended local or domain user.
 
 [CmdletBinding()]
 param()
@@ -96,10 +96,10 @@ function Write-UserReport {
     foreach ($item in $manual) { $lines += "[ ] $item" }
 
     if ($SystemReportFile -and (Test-Path -LiteralPath $SystemReportFile)) {
-        $lines += @("", "SYSTEM PHASE DETAILS", "--------------------")
+        $lines += @("", "PC TURN-UP DETAILS", "------------------")
         $lines += Get-Content $SystemReportFile
     } else {
-        $lines += @("", "[!] System-Setup-Report.txt was not found; confirm the system phase was completed.")
+        $lines += @("", "[!] System-Setup-Report.txt was not found; confirm PC Turn-Up was completed.")
     }
 
     $lines | Set-Content $ReportFile -Encoding UTF8
@@ -109,13 +109,13 @@ try {
     New-Item -ItemType Directory -Path $UserDataRoot -Force | Out-Null
     $SystemReportFile = Find-SystemReport
     Start-Transcript $LogFile -Append | Out-Null
-    Write-Host "Timely PC Bootstrap v0.9 - User Phase" -ForegroundColor Cyan
+    Write-Host "Timely PC Bootstrap v0.9 - User Setup (current account only)" -ForegroundColor Cyan
 
     if (Get-ChromeExe) {
         $completed.Add("Verified that Google Chrome is installed machine-wide")
     } else {
         $warnings.Add("Google Chrome was not found in a machine-wide install location")
-        $manual.Add("Install Google Chrome or rerun the system phase")
+        $manual.Add("Install Google Chrome or rerun PC Turn-Up")
     }
 
     try {
@@ -140,7 +140,7 @@ try {
     $manual.Add("Complete any customer-specific or mass-install tasks")
 
     Write-UserReport
-    Write-Host "User phase complete. Opening the final report." -ForegroundColor Green
+    Write-Host "User Setup complete for this account. Opening the final report." -ForegroundColor Green
 } catch {
     $warnings.Add("User setup stopped: $($_.Exception.Message)")
     $manual.Add("Review User-Setup.log and finish the failed task")

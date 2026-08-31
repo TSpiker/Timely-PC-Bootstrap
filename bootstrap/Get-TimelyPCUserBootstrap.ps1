@@ -1,5 +1,5 @@
 # Get-TimelyPCUserBootstrap.ps1
-# Public, non-elevated bootstrap for the current user's setup phase.
+# Public, non-elevated bootstrap for User Setup; run once per intended account.
 
 [CmdletBinding()]
 param(

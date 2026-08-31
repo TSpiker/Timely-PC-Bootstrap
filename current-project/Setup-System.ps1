@@ -344,13 +344,13 @@ function Set-PowerPreferences {
 
 function Write-SystemReport([psobject]$State) {
     $lines = @(
-        "TIMELY PC BOOTSTRAP - SYSTEM SETUP REPORT", "=========================================", "",
+        "TIMELY PC BOOTSTRAP - PC TURN-UP REPORT", "=======================================", "",
         "STATUS: $($State.Outcome.ToUpperInvariant())", "", "Started: $($State.StartedAt)", "Completed: $($State.CompletedAt)", "", "COMPLETED ITEMS", "---------------"
     )
     foreach ($item in $State.CompletedItems) { $lines += "[x] $item" }
     $lines += @("", "WARNINGS", "--------")
     if (@($State.Warnings).Count -eq 0) { $lines += "None" } else { foreach ($item in $State.Warnings) { $lines += "[!] $item" } }
-    $lines += @("", "NEXT STEP", "---------", "[ ] Create the intended local user or join the domain", "[ ] Sign in as that user and run Setup-User.cmd", "", "WINDOWS UPDATE RESULTS", "----------------------")
+    $lines += @("", "NEXT STEP", "---------", "[ ] Create the intended local user or join the domain", "[ ] Sign in as each intended user and run User Setup once for that account", "[ ] Command: irm https://get.timelyep.com/user | iex", "", "WINDOWS UPDATE RESULTS", "----------------------")
     if (@($State.UpdateResults).Count -eq 0) { $lines += "No updates were installed during this run." }
     foreach ($item in $State.UpdateResults) { $lines += "[$($item.Status)] $($item.Title) (pass $($item.Pass), $($item.HResult), reboot=$($item.Reboot))" }
     $lines += @("", "DELL COMMAND UPDATE RESULTS", "---------------------------")
@@ -364,7 +364,7 @@ try {
     if (-not (Test-Admin)) { throw "System setup must be run as Administrator." }
     Start-Transcript $LogFile -Append | Out-Null
     $script:TranscriptStarted = $true
-    Write-Host "Timely PC Bootstrap v0.9 - System Phase" -ForegroundColor Cyan
+    Write-Host "Timely PC Bootstrap v0.9 - PC Turn-Up (once per computer)" -ForegroundColor Cyan
 
     if ($Resume) {
         if (-not (Test-Path $StateFile)) { throw "System resume state not found: $StateFile" }
@@ -412,7 +412,7 @@ try {
     }
     Remove-ResumeTask
     Remove-Item $StateFile -Force -ErrorAction SilentlyContinue
-    Write-Host "System phase complete. Next, create/join the user and run Setup-User.cmd." -ForegroundColor Green
+    Write-Host "PC Turn-Up complete. Run User Setup once while signed in as each intended user." -ForegroundColor Green
 } catch {
     Write-Host "SYSTEM SETUP ERROR: $($_.Exception.Message)" -ForegroundColor Red
     if ($null -ne $state) {

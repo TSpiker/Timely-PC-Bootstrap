@@ -1,4 +1,4 @@
-# Setup-User.ps1 - Version 0.11
+# Setup-User.ps1 - Version 0.12
 # User Setup. Run once while signed in as each intended local or domain user.
 
 [CmdletBinding()]
@@ -58,6 +58,9 @@ function Set-PhotoScreenSaver {
     if (-not [TimelyDesktopSettings]::SystemParametersInfoSet(0x0011, 1, [IntPtr]::Zero, $updateAndBroadcast)) {
         throw "Windows rejected screen saver activation (Win32 error $([Runtime.InteropServices.Marshal]::GetLastWin32Error()))."
     }
+    if (-not [TimelyDesktopSettings]::SystemParametersInfoSet(0x0077, 1, [IntPtr]::Zero, $updateAndBroadcast)) {
+        throw "Windows rejected secure screen saver resume (Win32 error $([Runtime.InteropServices.Marshal]::GetLastWin32Error()))."
+    }
 
     $broadcastResult = [IntPtr]::Zero
     [void][TimelyDesktopSettings]::SendMessageTimeout(
@@ -69,8 +72,10 @@ function Get-ScreenSaverState {
     $desktop = Get-ItemProperty "HKCU:\Control Panel\Desktop"
     [uint32]$effectiveTimeout = 0
     [uint32]$effectiveActive = 0
+    [uint32]$effectiveSecure = 0
     $timeoutRead = [TimelyDesktopSettings]::SystemParametersInfoGet(0x000E, 0, [ref]$effectiveTimeout, 0)
     $activeRead = [TimelyDesktopSettings]::SystemParametersInfoGet(0x0010, 0, [ref]$effectiveActive, 0)
+    $secureRead = [TimelyDesktopSettings]::SystemParametersInfoGet(0x0076, 0, [ref]$effectiveSecure, 0)
     $policyPaths = @(
         "HKCU:\Software\Policies\Microsoft\Windows\Control Panel\Desktop",
         "HKLM:\Software\Policies\Microsoft\Windows\Control Panel\Desktop"
@@ -90,6 +95,7 @@ function Get-ScreenSaverState {
         RegistrySaver = [string]$desktop.'SCRNSAVE.EXE'
         EffectiveActive = if ($activeRead) { [int]$effectiveActive } else { "Read failed" }
         EffectiveTimeout = if ($timeoutRead) { [int]$effectiveTimeout } else { "Read failed" }
+        EffectiveSecure = if ($secureRead) { [int]$effectiveSecure } else { "Read failed" }
         Policies = @($policyDetails)
     }
 }
@@ -106,6 +112,7 @@ function Get-ScreenSaverStateReportLines([string]$Label, $State) {
         "Registry screen saver: $($State.RegistrySaver)",
         "Effective active: $($State.EffectiveActive)",
         "Effective timeout: $($State.EffectiveTimeout) seconds",
+        "Effective secure resume: $($State.EffectiveSecure)",
         "Policy values:"
     )
     foreach ($policy in $State.Policies) { $result += "  $policy" }
@@ -192,7 +199,7 @@ try {
     New-Item -ItemType Directory -Path $UserDataRoot -Force | Out-Null
     $SystemReportFile = Find-SystemReport
     Start-Transcript $LogFile -Append | Out-Null
-    Write-Host "Timely PC Bootstrap v0.11 - User Setup (current account only)" -ForegroundColor Cyan
+    Write-Host "Timely PC Bootstrap v0.12 - User Setup (current account only)" -ForegroundColor Cyan
 
     if (Get-ChromeExe) {
         $completed.Add("Verified that Google Chrome is installed machine-wide")
@@ -209,7 +216,8 @@ try {
             $screenSaverAfter.RegistryTimeout -ne "2700" -or
             $screenSaverAfter.RegistrySecure -ne "1" -or
             $screenSaverAfter.EffectiveActive -ne 1 -or
-            $screenSaverAfter.EffectiveTimeout -ne 2700) {
+            $screenSaverAfter.EffectiveTimeout -ne 2700 -or
+            $screenSaverAfter.EffectiveSecure -ne 1) {
             throw "Screen saver verification failed. Review the before/after and policy values in the report."
         }
         $completed.Add("Enabled the Photos screen saver at 45 minutes with sign-in required")

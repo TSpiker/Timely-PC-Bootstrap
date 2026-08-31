@@ -1,5 +1,11 @@
 Terry New PC Setup - Change Log
 
+0.12
+- Applies secure screen saver resume through Windows' live settings API.
+- Reads and reports the effective secure-resume state.
+- Requires effective activation, a 2700-second timeout, and secure resume before
+  User Setup reports the screen saver configuration as successful.
+
 0.11
 - Applies the screen saver timeout and active state through Windows' live
   settings API and broadcasts the desktop-settings change.

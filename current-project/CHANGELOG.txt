@@ -1,5 +1,13 @@
 Terry New PC Setup - Change Log
 
+0.10
+- Renames the machine-wide workflow to PC Turn-Up and identifies it as a
+  once-per-computer operation.
+- Identifies User Setup as a once-per-account operation that must be run while
+  signed in as each intended local or domain user.
+- Clarifies the account boundary in console messages, reports, documentation,
+  and testing instructions.
+
 0.9
 - Adds the non-elevated `irm https://get.timelyep.com/user | iex` command.
 - Downloads and SHA-256-verifies the latest approved release for the current

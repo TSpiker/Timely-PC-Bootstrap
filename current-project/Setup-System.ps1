@@ -1,4 +1,4 @@
-# Setup-System.ps1 - Version 0.9
+# Setup-System.ps1 - Version 0.10
 # Machine-wide phase. Run after Windows OOBE from an administrator account.
 
 [CmdletBinding()]
@@ -41,7 +41,7 @@ function Add-StateItem {
 function New-SystemState {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     [PSCustomObject]@{
-        Version = "0.9"; UpdatePass = 0; DellPass = 0; StartedAt = (Get-Date).ToString("o"); CompletedAt = $null
+        Version = "0.10"; UpdatePass = 0; DellPass = 0; StartedAt = (Get-Date).ToString("o"); CompletedAt = $null
         InitiatingUser = $identity.Name; Outcome = "In progress"
         CompletedItems = @(); Warnings = @(); UpdateResults = @(); DellResults = @()
     }
@@ -364,7 +364,7 @@ try {
     if (-not (Test-Admin)) { throw "System setup must be run as Administrator." }
     Start-Transcript $LogFile -Append | Out-Null
     $script:TranscriptStarted = $true
-    Write-Host "Timely PC Bootstrap v0.9 - PC Turn-Up (once per computer)" -ForegroundColor Cyan
+    Write-Host "Timely PC Bootstrap v0.10 - PC Turn-Up (once per computer)" -ForegroundColor Cyan
 
     if ($Resume) {
         if (-not (Test-Path $StateFile)) { throw "System resume state not found: $StateFile" }

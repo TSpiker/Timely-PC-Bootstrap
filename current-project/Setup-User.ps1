@@ -1,4 +1,4 @@
-# Setup-User.ps1 - Version 0.9
+# Setup-User.ps1 - Version 0.10
 # User Setup. Run once while signed in as each intended local or domain user.
 
 [CmdletBinding()]
@@ -109,7 +109,7 @@ try {
     New-Item -ItemType Directory -Path $UserDataRoot -Force | Out-Null
     $SystemReportFile = Find-SystemReport
     Start-Transcript $LogFile -Append | Out-Null
-    Write-Host "Timely PC Bootstrap v0.9 - User Setup (current account only)" -ForegroundColor Cyan
+    Write-Host "Timely PC Bootstrap v0.10 - User Setup (current account only)" -ForegroundColor Cyan
 
     if (Get-ChromeExe) {
         $completed.Add("Verified that Google Chrome is installed machine-wide")

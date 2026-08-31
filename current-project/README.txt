@@ -1,6 +1,6 @@
 TIMELY PC BOOTSTRAP
 ===================
-Version 0.9
+Version 0.10
 
 This package is run after the normal Windows 11 out-of-box experience. It is
 split at the point where the intended local or domain user is established.

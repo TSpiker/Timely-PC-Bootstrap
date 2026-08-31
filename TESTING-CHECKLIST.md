@@ -39,6 +39,8 @@
 - [ ] Photos screen saver is selected for the current user.
 - [ ] Screen saver timeout is 45 minutes.
 - [ ] Sign-in on screen saver resume is required.
+- [ ] Windows' effective screen saver timeout reports 2700 seconds after setup.
+- [ ] User report includes before/after screen saver and policy diagnostics.
 - [ ] Existing explicit default-app choices are not forcibly bypassed.
 - [ ] Chrome default-app status is verified without editing UserChoice hashes.
 - [ ] User-Setup-Report.txt explains Chrome-default verification when needed.

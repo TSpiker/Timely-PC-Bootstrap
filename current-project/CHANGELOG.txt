@@ -1,5 +1,12 @@
 Terry New PC Setup - Change Log
 
+0.11
+- Applies the screen saver timeout and active state through Windows' live
+  settings API and broadcasts the desktop-settings change.
+- Verifies the effective timeout, active state, secure resume, and registry
+  values instead of assuming the write succeeded.
+- Adds before/after screen saver and policy diagnostics to the user report.
+
 0.10
 - Renames the machine-wide workflow to PC Turn-Up and identifies it as a
   once-per-computer operation.

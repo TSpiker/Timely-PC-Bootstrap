@@ -1,6 +1,6 @@
 TIMELY PC BOOTSTRAP
 ===================
-Version 0.10
+Version 0.11
 
 This package is run after the normal Windows 11 out-of-box experience. It is
 split at the point where the intended local or domain user is established.
@@ -66,6 +66,8 @@ User Setup:
 - Enables the Photos screen saver.
 - Sets its timeout to 45 minutes.
 - Requires sign-in on resume.
+- Refreshes Windows' live screen saver settings, verifies the effective values,
+  and records before/after and policy diagnostics in the user report.
 - Checks common Chrome web/file associations without bypassing Windows'
   protected UserChoice mechanism.
 - Writes and opens User-Setup-Report.txt in Notepad.

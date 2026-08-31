@@ -11,7 +11,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $requiredFiles = @(
-    "Setup-System.cmd", "Setup-System.ps1", "Setup-User.cmd", "Setup-User.ps1",
+    "Setup-System.cmd", "Setup-System.ps1", "Show-SystemReport.ps1", "Setup-User.cmd", "Setup-User.ps1",
     "README.txt", "CHANGELOG.txt"
 )
 $source = [System.IO.Path]::GetFullPath($SourceDirectory)

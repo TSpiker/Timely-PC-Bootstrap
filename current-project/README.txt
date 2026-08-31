@@ -1,6 +1,6 @@
 TIMELY PC BOOTSTRAP
 ===================
-Version 0.6
+Version 0.7
 
 This package is run after the normal Windows 11 out-of-box experience. It is
 split at the point where the intended local or domain user is established.
@@ -22,6 +22,8 @@ The system phase:
 7. Sets AC sleep to Never and AC display timeout to 60 minutes.
 8. Leaves all battery/DC values unchanged.
 9. Writes System-Setup-Report.txt and System-Setup.log.
+10. Opens the report once in Notepad when the initiating administrator next
+    signs in, clearly showing completion, warnings, or errors.
 
 Keep the package in the same location until the system phase finishes because a
 temporary SYSTEM startup task uses it after reboots.

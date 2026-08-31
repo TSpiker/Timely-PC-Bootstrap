@@ -1,5 +1,11 @@
 Terry New PC Setup - Change Log
 
+0.7
+- Records the administrator who initiates the system phase.
+- Opens System-Setup-Report.txt once in Notepad at that user's next sign-in.
+- Removes the report notification task after it runs.
+- Labels reports Completed, Completed with warnings, or Stopped with errors.
+
 0.6
 - Split setup into machine-wide System and per-user User phases.
 - Added Setup-System.cmd/ps1 for updates, automatic reboot/resume, machine-wide

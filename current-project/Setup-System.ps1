@@ -1,4 +1,4 @@
-# Setup-System.ps1 - Version 0.6
+# Setup-System.ps1 - Version 0.7
 # Machine-wide phase. Run after Windows OOBE from an administrator account.
 
 [CmdletBinding()]
@@ -11,6 +11,8 @@ $ReportFile = Join-Path $ScriptDir "System-Setup-Report.txt"
 $AssocXml = Join-Path $ScriptDir "Chrome-All-Defaults.xml"
 $StateFile = Join-Path $ScriptDir "System-Setup-State.json"
 $ResumeTaskName = "Timely-PC-Bootstrap-System-Resume"
+$ReportTaskName = "Timely-PC-Bootstrap-System-Report"
+$ReportLauncher = Join-Path $ScriptDir "Show-SystemReport.ps1"
 $MaximumUpdatePasses = 12
 $script:TranscriptStarted = $false
 
@@ -35,8 +37,10 @@ function Add-StateItem {
 }
 
 function New-SystemState {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     [PSCustomObject]@{
-        Version = "0.6"; UpdatePass = 0; StartedAt = (Get-Date).ToString("o"); CompletedAt = $null
+        Version = "0.7"; UpdatePass = 0; StartedAt = (Get-Date).ToString("o"); CompletedAt = $null
+        InitiatingUser = $identity.Name; Outcome = "In progress"
         CompletedItems = @(); Warnings = @(); UpdateResults = @()
     }
 }
@@ -53,6 +57,22 @@ function Remove-ResumeTask {
     if (Get-ScheduledTask $ResumeTaskName -ErrorAction SilentlyContinue) {
         Unregister-ScheduledTask $ResumeTaskName -Confirm:$false
     }
+}
+
+function Register-ReportTask([psobject]$State) {
+    if (-not $State.InitiatingUser) { throw "The initiating user was not recorded." }
+    if (-not (Test-Path $ReportLauncher -PathType Leaf)) { throw "Report launcher not found: $ReportLauncher" }
+    if (Get-ScheduledTask $ReportTaskName -ErrorAction SilentlyContinue) {
+        Unregister-ScheduledTask $ReportTaskName -Confirm:$false
+    }
+    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$ReportLauncher`" -ReportPath `"$ReportFile`" -TaskName `"$ReportTaskName`""
+    $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arguments
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $State.InitiatingUser
+    # The initiating account is an administrator (enforced at startup). Highest
+    # lets the one-time helper remove its own administrator-created task.
+    $principal = New-ScheduledTaskPrincipal -UserId $State.InitiatingUser -LogonType Interactive -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+    Register-ScheduledTask -TaskName $ReportTaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 }
 
 function Invoke-WindowsUpdatePass([psobject]$State) {
@@ -219,7 +239,7 @@ function Set-PowerPreferences {
 function Write-SystemReport([psobject]$State) {
     $lines = @(
         "TIMELY PC BOOTSTRAP - SYSTEM SETUP REPORT", "=========================================", "",
-        "Started: $($State.StartedAt)", "Completed: $($State.CompletedAt)", "", "COMPLETED", "---------"
+        "STATUS: $($State.Outcome.ToUpperInvariant())", "", "Started: $($State.StartedAt)", "Completed: $($State.CompletedAt)", "", "COMPLETED ITEMS", "---------------"
     )
     foreach ($item in $State.CompletedItems) { $lines += "[x] $item" }
     $lines += @("", "WARNINGS", "--------")
@@ -234,7 +254,7 @@ try {
     if (-not (Test-Admin)) { throw "System setup must be run as Administrator." }
     Start-Transcript $LogFile -Append | Out-Null
     $script:TranscriptStarted = $true
-    Write-Host "Timely PC Bootstrap v0.6 - System Phase" -ForegroundColor Cyan
+    Write-Host "Timely PC Bootstrap v0.7 - System Phase" -ForegroundColor Cyan
 
     if ($Resume) {
         if (-not (Test-Path $StateFile)) { throw "System resume state not found: $StateFile" }
@@ -259,8 +279,17 @@ try {
     } catch { Add-StateItem $state Warnings "Power settings failed: $($_.Exception.Message)" }
 
     $state.CompletedAt = (Get-Date).ToString("o")
+    $state.Outcome = if (@($state.Warnings).Count -eq 0) { "Completed" } else { "Completed with warnings" }
     Save-State $state
     Write-SystemReport $state
+    try {
+        Register-ReportTask $state
+    } catch {
+        Add-StateItem $state Warnings "Could not schedule the next-logon report: $($_.Exception.Message)"
+        $state.Outcome = "Completed with warnings"
+        Save-State $state
+        Write-SystemReport $state
+    }
     Remove-ResumeTask
     Remove-Item $StateFile -Force -ErrorAction SilentlyContinue
     Write-Host "System phase complete. Next, create/join the user and run Setup-User.cmd." -ForegroundColor Green
@@ -269,8 +298,10 @@ try {
     if ($null -ne $state) {
         Add-StateItem $state Warnings "System setup stopped: $($_.Exception.Message)"
         $state.CompletedAt = (Get-Date).ToString("o")
+        $state.Outcome = "Stopped with errors"
         Save-State $state
         Write-SystemReport $state
+        try { Register-ReportTask $state } catch {}
     }
     try { Remove-ResumeTask } catch {}
     exit 1

@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = "Stop"
 $RepositoryOwner = "TSpiker"
 $RepositoryName = "Timely-PC-Bootstrap"
-$RequiredFiles = @("Setup-System.cmd", "Setup-System.ps1", "Setup-User.cmd", "Setup-User.ps1")
+$RequiredFiles = @("Setup-System.cmd", "Setup-System.ps1", "Show-SystemReport.ps1", "Setup-User.cmd", "Setup-User.ps1")
 $temporaryRoot = Join-Path $env:TEMP ("TimelyPCBootstrap-" + [guid]::NewGuid().ToString("N"))
 $logRoot = Join-Path $env:ProgramData "Timely-PC-Bootstrap"
 $logFile = Join-Path $logRoot "Bootstrap.log"

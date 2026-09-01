@@ -1,5 +1,5 @@
-# Setup-System.ps1 - Version 0.10
-# Machine-wide phase. Run after Windows OOBE from an administrator account.
+# Setup-System.ps1 - Version 0.13
+# PC Turn-Up. Run once after Windows OOBE from an administrator account.
 
 [CmdletBinding()]
 param([switch]$Resume)
@@ -41,7 +41,7 @@ function Add-StateItem {
 function New-SystemState {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     [PSCustomObject]@{
-        Version = "0.10"; UpdatePass = 0; DellPass = 0; StartedAt = (Get-Date).ToString("o"); CompletedAt = $null
+        Version = "0.13"; UpdatePass = 0; DellPass = 0; StartedAt = (Get-Date).ToString("o"); CompletedAt = $null
         InitiatingUser = $identity.Name; Outcome = "In progress"
         CompletedItems = @(); Warnings = @(); UpdateResults = @(); DellResults = @()
     }
@@ -75,6 +75,29 @@ function Register-ReportTask([psobject]$State) {
     $principal = New-ScheduledTaskPrincipal -UserId $State.InitiatingUser -LogonType Interactive -RunLevel Highest
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
     Register-ScheduledTask -TaskName $ReportTaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+}
+
+function Test-UserInteractiveSession([string]$UserName) {
+    $target = $UserName.Trim().ToLowerInvariant()
+    foreach ($process in @(Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" -ErrorAction SilentlyContinue)) {
+        try {
+            $owner = Invoke-CimMethod -InputObject $process -MethodName GetOwner -ErrorAction Stop
+            if ($owner.ReturnValue -eq 0) {
+                $candidate = "$($owner.Domain)\$($owner.User)".ToLowerInvariant()
+                if ($candidate -eq $target) { return $true }
+            }
+        } catch {}
+    }
+    return $false
+}
+
+function Start-ReportTaskForInteractiveUser([psobject]$State) {
+    if (Test-UserInteractiveSession $State.InitiatingUser) {
+        Start-ScheduledTask -TaskName $ReportTaskName
+        Write-Host "The initiating administrator is signed in; opening the report now." -ForegroundColor Green
+    } else {
+        Write-Host "The report will open when the initiating administrator next signs in." -ForegroundColor Yellow
+    }
 }
 
 function Invoke-WindowsUpdatePass([psobject]$State) {
@@ -364,17 +387,23 @@ try {
     if (-not (Test-Admin)) { throw "System setup must be run as Administrator." }
     Start-Transcript $LogFile -Append | Out-Null
     $script:TranscriptStarted = $true
-    Write-Host "Timely PC Bootstrap v0.10 - PC Turn-Up (once per computer)" -ForegroundColor Cyan
+    Write-Host "Timely PC Bootstrap v0.13 - PC Turn-Up (once per computer)" -ForegroundColor Cyan
 
     if ($Resume) {
         if (-not (Test-Path $StateFile)) { throw "System resume state not found: $StateFile" }
         $state = Get-Content -Raw $StateFile | ConvertFrom-Json
-        Start-Sleep -Seconds 60
     } else {
         $state = New-SystemState
         Save-State $state
         Register-ResumeTask
     }
+
+    try {
+        Set-PowerPreferences
+        Add-StateItem $state CompletedItems "Set AC sleep to Never before updates and AC display timeout to 60 minutes"
+    } catch { Add-StateItem $state Warnings "Power settings failed: $($_.Exception.Message)" }
+    Save-State $state
+    if ($Resume) { Start-Sleep -Seconds 60 }
 
     [void](Invoke-WindowsUpdatePhase $state)
     Save-State $state
@@ -393,11 +422,6 @@ try {
         Set-ChromeDefaultAssociations
         Add-StateItem $state CompletedItems "Imported Chrome defaults for subsequently created user profiles"
     } catch { Add-StateItem $state Warnings "Chrome setup failed: $($_.Exception.Message)" }
-    try {
-        Set-PowerPreferences
-        Add-StateItem $state CompletedItems "Set AC sleep to Never and AC display timeout to 60 minutes"
-    } catch { Add-StateItem $state Warnings "Power settings failed: $($_.Exception.Message)" }
-
     $state.CompletedAt = (Get-Date).ToString("o")
     $state.Outcome = if (@($state.Warnings).Count -eq 0) { "Completed" } else { "Completed with warnings" }
     Save-State $state
@@ -410,6 +434,16 @@ try {
         Save-State $state
         Write-SystemReport $state
     }
+    if (Get-ScheduledTask $ReportTaskName -ErrorAction SilentlyContinue) {
+        try {
+            Start-ReportTaskForInteractiveUser $state
+        } catch {
+            Add-StateItem $state Warnings "Could not open the report immediately; it remains scheduled for next sign-in: $($_.Exception.Message)"
+            $state.Outcome = "Completed with warnings"
+            Save-State $state
+            Write-SystemReport $state
+        }
+    }
     Remove-ResumeTask
     Remove-Item $StateFile -Force -ErrorAction SilentlyContinue
     Write-Host "PC Turn-Up complete. Run User Setup once while signed in as each intended user." -ForegroundColor Green
@@ -421,7 +455,10 @@ try {
         $state.Outcome = "Stopped with errors"
         Save-State $state
         Write-SystemReport $state
-        try { Register-ReportTask $state } catch {}
+        try {
+            Register-ReportTask $state
+            Start-ReportTaskForInteractiveUser $state
+        } catch {}
     }
     try { Remove-ResumeTask } catch {}
     exit 1

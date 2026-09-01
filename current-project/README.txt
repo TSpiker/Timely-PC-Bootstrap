@@ -1,6 +1,6 @@
 TIMELY PC BOOTSTRAP
 ===================
-Version 0.12
+Version 0.13
 
 This package is run after the normal Windows 11 out-of-box experience. It is
 split at the point where the intended local or domain user is established.
@@ -13,21 +13,23 @@ local user or joining/signing in to the domain account.
 
 PC Turn-Up:
 
-1. Installs every applicable, non-hidden update returned by Windows Update.
-2. Reboots and resumes automatically until scans are clean.
-3. Stops after 12 passes if Windows Update never settles.
-4. On Dell computers, installs/uses Dell Command Update to apply Dell drivers,
+1. Immediately sets AC sleep to Never and AC display timeout to 60 minutes.
+2. Installs every applicable, non-hidden update returned by Windows Update.
+3. Reboots and resumes automatically until scans are clean.
+4. Stops after 12 passes if Windows Update never settles.
+5. On Dell computers, installs/uses Dell Command Update to apply Dell drivers,
    firmware, BIOS, and application updates with automatic reboot/resume.
-5. Repeats Dell scans until clean, with a four-pass safety limit.
-6. Runs a final Windows Update verification after vendor updates.
-7. Installs Google Chrome machine-wide.
-8. Dynamically discovers Chrome's registered associations.
-9. Imports those associations with DISM for subsequently created profiles.
-10. Sets AC sleep to Never and AC display timeout to 60 minutes.
+6. Repeats Dell scans until clean, with a four-pass safety limit.
+7. Runs a final Windows Update verification after vendor updates.
+8. Installs Google Chrome machine-wide.
+9. Dynamically discovers Chrome's registered associations.
+10. Imports those associations with DISM for subsequently created profiles.
 11. Leaves all battery/DC values unchanged.
 12. Writes System-Setup-Report.txt, System-Setup.log, and Dell results/logs.
-13. Opens the report once in Notepad when the initiating administrator next
-    signs in, clearly showing completion, warnings, or errors.
+13. Creates a persistent shortcut to the report on the initiating
+    administrator's actual Desktop.
+14. Opens the report immediately if that administrator is signed in, or at
+    their next sign-in otherwise.
 
 Keep the package in the same location until PC Turn-Up finishes because a
 temporary SYSTEM startup task uses it after reboots.

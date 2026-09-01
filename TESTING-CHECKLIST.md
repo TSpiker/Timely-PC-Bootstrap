@@ -3,6 +3,8 @@
 ## PC Turn-Up (once per computer)
 
 - [ ] Setup-System.cmd requests elevation.
+- [ ] AC sleep is set to Never before the first Windows Update scan.
+- [ ] AC display timeout is set to 60 minutes before the first update scan.
 - [ ] All applicable, non-hidden Windows updates are discovered.
 - [ ] Software and driver updates download and install without prompts.
 - [ ] Update titles, results, HRESULTs, and reboot flags are logged.
@@ -21,6 +23,9 @@
 - [ ] Battery/DC sleep remains unchanged.
 - [ ] Battery/DC display timeout remains unchanged.
 - [ ] System-Setup-Report.txt lists completed, warning, and update results.
+- [ ] A persistent PC Turn-Up report shortcut is created on the initiating administrator's actual Desktop.
+- [ ] Report opens immediately when the initiating administrator is signed in at completion.
+- [ ] Report opens at next sign-in when the initiating administrator is signed out at completion.
 - [ ] Temporary resume task and state file are removed after completion.
 - [ ] System-Setup.log is created.
 - [ ] Re-running PC Turn-Up is safe.

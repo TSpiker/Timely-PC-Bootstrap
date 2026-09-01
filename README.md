@@ -27,7 +27,7 @@ extraction, installs it under `C:\Timely-PC-Bootstrap`, and starts PC Turn-Up.
    that account.
 6. Review the final Notepad report.
 
-PC Turn-Up installs Windows updates, Chrome machine-wide, Chrome default
+PC Turn-Up prevents AC sleep before installing Windows updates, Chrome machine-wide, Chrome default
 associations for subsequently created profiles, and AC power settings. User
 Setup must be run once for each intended account; it configures that user's
 Photos screen saver, verifies common Chrome associations, and produces the

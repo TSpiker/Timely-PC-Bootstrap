@@ -1,5 +1,13 @@
 Terry New PC Setup - Change Log
 
+0.13
+- Moves AC sleep Never and the 60-minute AC display timeout to the beginning of
+  PC Turn-Up, before Windows Update or Dell update work.
+- Creates a persistent PC Turn-Up report shortcut on the initiating
+  administrator's actual Desktop, including redirected Desktops.
+- Opens the report immediately when that administrator is already signed in,
+  while retaining the next-sign-in task as a fallback.
+
 0.12
 - Applies secure screen saver resume through Windows' live settings API.
 - Reads and reports the effective secure-resume state.
